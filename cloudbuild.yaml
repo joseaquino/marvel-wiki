@@ -1,5 +1,5 @@
 steps:
-  # Build the container image
+  # Build a release candidate for digest-based promotion in Dokploy
   - name: "gcr.io/cloud-builders/docker"
     env:
       - "DOCKER_BUILDKIT=1"
@@ -10,54 +10,8 @@ steps:
         "$_IMAGE:$SHORT_SHA",
         "-f",
         "./Dockerfile",
-        "--cache-from",
-        "${_IMAGE}:latest",
         ".",
       ]
-
-  # Tag the container image as latest
-  - name: "gcr.io/cloud-builders/docker"
-    env:
-      - "DOCKER_BUILDKIT=1"
-    args: ["tag", "$_IMAGE:$SHORT_SHA", "$_IMAGE:latest"]
-
-  # Push the container image to Container Registry
-  - name: "gcr.io/cloud-builders/docker"
-    env:
-      - "DOCKER_BUILDKIT=1"
-    args: ["push", $_IMAGE]
-
-  - id: deploy-to-dokploy
-    name: "curlimages/curl:8.14.1"
-    entrypoint: sh
-    secretEnv:
-      - DOKPLOY_DEPLOY_URL
-      - DOKPLOY_ACCESS_CURL
-    args:
-      - -ceu
-      - |
-        prefix=https://cloud.logikode.tech/api/deploy/
-        token="$${DOKPLOY_DEPLOY_URL#$$prefix}"
-        case "$$token" in
-          "$$DOKPLOY_DEPLOY_URL"|''|*[!a-zA-Z0-9_-]*)
-            printf '%s\n' 'Unexpected Dokploy webhook URL' >&2
-            exit 1
-            ;;
-        esac
-
-        status="$$(printf 'url = "%s"\n%s\n' "$$DOKPLOY_DEPLOY_URL" "$$DOKPLOY_ACCESS_CURL" | curl \
-          --config - --silent --show-error --max-time 30 --output /dev/null --write-out '%{http_code}' \
-          --request POST --header 'Content-Type: application/json' --header 'X-GITHUB-EVENT: push' \
-          --data '{"head_commit":{"id":"$SHORT_SHA","message":"Deploying ${_APP_NAME} to Dokploy"}}')"
-        printf 'Dokploy webhook HTTP %s\n' "$$status"
-        test "$$status" = 200
-
-availableSecrets:
-  secretManager:
-    - versionName: projects/$PROJECT_ID/secrets/marvel-wiki-dokploy-webhook/versions/latest
-      env: DOKPLOY_DEPLOY_URL
-    - versionName: projects/$PROJECT_ID/secrets/marvel-wiki-dokploy-access-curl/versions/latest
-      env: DOKPLOY_ACCESS_CURL
 
 substitutions:
   _IMAGE: "us-central1-docker.pkg.dev/${PROJECT_ID}/pocket-apps/${_APP_NAME}"
