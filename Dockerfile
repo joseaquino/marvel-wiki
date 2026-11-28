@@ -1,4 +1,5 @@
-FROM node:22-alpine AS base
+ARG ALPINE_VERSION=3.24
+FROM node:22-alpine${ALPINE_VERSION} AS base
 
 # Install dependencies only when needed
 FROM base AS deps
@@ -33,7 +34,9 @@ RUN yarn build
 # RUN npm run build
 
 # Production image, copy all the files and run next
-FROM base AS runner
+FROM alpine:${ALPINE_VERSION} AS runner
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates libstdc++
+COPY --from=base /usr/local/bin/node /usr/local/bin/node
 WORKDIR /app
 
 ENV NODE_ENV production
