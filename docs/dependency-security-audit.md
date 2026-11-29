@@ -71,12 +71,13 @@ Versions and compatibility checked against official sources.
   Fixture checks cover application behavior. Verify authenticated catalog
   access and provision both runtime keys before promoting a release. Anonymous
   readers still share the upstream quota.
-- **Registry scan.** The operations inventory records zero critical, zero high,
-  and one medium finding for the deployed PR #20 image
+- **Registry scan.** The recorded on-demand scan
+  `ae97db0a-be2d-4473-9534-da7928e62965` and current Artifact Registry results
+  agree for the deployed PR #20 image
   (`sha256:7f91d0b5aaebc2cd19fcb9c9ee746f68c5835c1ba4378de2fbea0b028ea8c363`).
-  The recorded scan ID is `ae97db0a-be2d-4473-9534-da7928e62965`. The read-only GCP scan
-  lookup required account reauthentication. The evidence below is for the local
-  candidate. For a later release, follow the sibling Logikode Cloud runbook
+  Both show one medium finding, CVE-2026-69153 in PostCSS 8.5.18 with a fix in
+  8.5.23, and zero high or critical findings. The candidate scan below was
+  run locally. For a later release, follow the sibling Logikode Cloud runbook
   `docs/operations/deployment.md#promote-a-scanned-image` and scan the exact
   published digest before promotion.
 
