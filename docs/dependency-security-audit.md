@@ -95,9 +95,10 @@ Versions and compatibility checked against official sources.
   filtering, sorting, loading a second page, navigating to a detail, and
   adding, removing, and undoing removal of a bookmark worked under the
   production content security policy.
-- The Linux/amd64 Docker candidate passed 35 HTTP checks, including the
-  homepage, comics, bookmarks, both detail types and their related-data endpoints, pagination, error statuses,
-  Pages Router data responses, favicon, manifest, icon, and built JS and CSS. Without
+- The Linux/amd64 Docker candidate passed 44 HTTP checks, including the
+  homepage, comics, bookmarks, details for listed fixture records, related-data
+  endpoints, filters, sorting before pagination, error statuses, Pages Router
+  data responses, favicon, manifest, icon, and built JS and CSS. Without
   credentials the catalog returned 503, while bookmarks and the favicon
   returned 200. The runner reported UID 1001, Node 26.13.1, OpenSSL 3.5.9,
   and PostCSS 8.5.34. The runner filesystem had no npm executable or
@@ -126,5 +127,5 @@ docker stop marvel-wiki-audit
 ```
 
 The fixture intercepts Marvel requests inside the local server process. The
-smoke script checks page content, pagination, validation errors, missing
-records, the production policy, and public and built assets.
+smoke script checks page content, filters, sorting, pagination, validation
+errors, missing records, the production policy, and public and built assets.
