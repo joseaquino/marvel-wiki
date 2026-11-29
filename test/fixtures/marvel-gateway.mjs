@@ -2,6 +2,7 @@
 const originalFetch = globalThis.fetch
 const character = { id: 123, name: 'Fixture Character' }
 const comic = { id: 456, title: 'Fixture Comic', issueNumber: 1 }
+const flashback = { id: 457, title: 'Fixture Flashback', issueNumber: -1 }
 const characters = [
   character,
   ...Array.from({ length: 19 }, (_, i) => ({ id: 200 + i, name: `Fixture Character ${i + 2}` })),
@@ -15,9 +16,20 @@ globalThis.fetch = (input, options) => {
   const routes = {
     '/v1/public/characters/123': [character],
     '/v1/public/characters/123/comics': [comic],
-    '/v1/public/comics': [comic],
+    '/v1/public/characters/124': [{ id: 124, name: 'Fixture Character Without Comics' }],
+    '/v1/public/characters/124/comics': [],
     '/v1/public/comics/456': [comic],
     '/v1/public/comics/456/characters': [character],
+  }
+
+  if (url.pathname === '/v1/public/comics') {
+    const number = url.searchParams.get('issueNumber')
+    const results = [comic, flashback].filter(issue => number === null || number === String(issue.issueNumber))
+    return Promise.resolve(Response.json({ data: { results, total: results.length } }))
+  }
+
+  if (url.pathname === '/v1/public/comics/503') {
+    return Promise.resolve(new Response(null, { status: 503 }))
   }
 
   if (url.pathname === '/v1/public/characters') {

@@ -20,12 +20,15 @@ for (const [, attributes, content] of body.matchAll(/<script([^>]*)>(.*?)<\/scri
 }
 
 await check('/comics', 200, /Fixture Comic/)
+await check('/comics?filterBy=issueNumber&searchQuery=-1', 200, /Fixture Flashback/)
 await check('/bookmarks', 200, /Bookmarked comics and characters/)
 const character = await check('/character/123', 200, /Fixture Character/)
 const comic = await check('/comic/456', 200, /Fixture Comic/)
 assert.doesNotMatch(character.body, /Fixture Comic/)
 assert.doesNotMatch(comic.body, /Fixture Character/)
 await check('/api/catalog/characters/123/related', 200, /Fixture Comic/)
+await check('/api/catalog/characters/124/related', 200, /^\[\]$/)
+await check('/api/catalog/characters/999/related', 404)
 await check('/api/catalog/comics/456/related', 200, /Fixture Character/)
 await check('/api/catalog/characters/unknown/related', 404)
 await check('/api/catalog/characters/123/related', 405, undefined, 'POST')
@@ -36,6 +39,14 @@ await check('/api/catalog/characters?offset=25', 400)
 await check('/api/catalog/characters?offset=20', 405, undefined, 'POST')
 await check('/?filterBy=name&searchQuery=Fixture+Character+2', 200, /Fixture Character 2/)
 await check('/?sort=up&sort=down', 400, /Check your catalog filters/)
+await check('/comic/503', 503, /The Marvel catalog is temporarily unavailable/)
+
+const { buildId } = JSON.parse(body.match(/<script id="__NEXT_DATA__" type="application\/json">(.*?)<\/script>/s)[1])
+const dataPath = `/_next/data/${buildId}`
+for (const [path, status] of [['index.json?sort=up&sort=down', 400], ['comic/503.json', 503]]) {
+  const { body: payload } = await check(`${dataPath}/${path}`, 200)
+  assert.equal(JSON.parse(payload).pageProps.error, status)
+}
 await check('/favicon.ico', 200)
 await check('/manifest.json', 200, /Marvel/)
 await check('/marvel-wiki-icon-192.png', 200)

@@ -81,8 +81,8 @@ const CharacterDetails = ({ character }) => {
   );
 };
 
-export function getServerSideProps({ params, res }) {
-  return detailPage("characters", params.characterID, res);
+export function getServerSideProps({ params, req, res }) {
+  return detailPage("characters", params.characterID, { req, res });
 }
 
 export default function CharacterDetailPage({ item, error }) {

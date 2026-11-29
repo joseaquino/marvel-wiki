@@ -98,7 +98,7 @@ test('gateway errors and malformed payloads become a sanitized 503', async t => 
   })
   fetch.mock.mockImplementation(async () => Response.json({ error: 'untrusted upstream details' }))
   const res = {}
-  assert.deepEqual(await listPage('comics', { query: {}, res }), { props: { error: 503 } })
+  assert.deepEqual(await listPage('comics', { query: {}, req: { url: '/comics' }, res }), { props: { error: 503 } })
   assert.equal(res.statusCode, 503)
 })
 

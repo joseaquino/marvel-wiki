@@ -114,7 +114,7 @@ export async function getCatalogList(collection, query, offset = '0') {
       value = value.toLowerCase()
       if (!COMIC_FORMATS.has(value)) throw new CatalogError(400)
     }
-    if (filterBy === 'issueNumber' && !/^\d+(?:\.\d+)?$/.test(value)) {
+    if (filterBy === 'issueNumber' && !/^-?\d+(?:\.\d+)?$/.test(value)) {
       throw new CatalogError(400)
     }
     params[filters[filterBy]] = value
@@ -150,26 +150,30 @@ export async function getRelatedCatalogItems(collection, id) {
   }
   const { related } = collections[collection]
   const data = await request(`${collection}/${id}/${related}`, { limit: PAGE_SIZE })
-  return data?.results.map(record => pickItem(related, record)).filter(Boolean) ?? []
+  if (!data) throw new CatalogError(404)
+  return data.results.map(record => pickItem(related, record)).filter(Boolean)
 }
 
-export async function listPage(collection, { query, res }) {
+function catalogPageError(error, req, res) {
+  if (!(error instanceof CatalogError)) throw error
+  // The Pages Router needs a successful data response to render these props in place.
+  if (!req.url?.startsWith('/_next/data/')) res.statusCode = error.status
+  return { props: { error: error.status } }
+}
+
+export async function listPage(collection, { query, req, res }) {
   try {
     return { props: await getCatalogList(collection, query) }
   } catch (error) {
-    if (!(error instanceof CatalogError)) throw error
-    res.statusCode = error.status
-    return { props: { error: error.status } }
+    return catalogPageError(error, req, res)
   }
 }
 
-export async function detailPage(collection, id, res) {
+export async function detailPage(collection, id, { req, res }) {
   try {
     const item = await getCatalogDetail(collection, id)
     return item ? { props: { item } } : { notFound: true }
   } catch (error) {
-    if (!(error instanceof CatalogError)) throw error
-    res.statusCode = error.status
-    return { props: { error: error.status } }
+    return catalogPageError(error, req, res)
   }
 }

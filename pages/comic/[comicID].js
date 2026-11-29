@@ -70,8 +70,8 @@ const ComicDetails = ({ comic }) => {
 	)
 }
 
-export function getServerSideProps({ params, res }) {
-	return detailPage('comics', params.comicID, res)
+export function getServerSideProps({ params, req, res }) {
+	return detailPage('comics', params.comicID, { req, res })
 }
 
 export default function ComicDetailPage({ item, error }) {

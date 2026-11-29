@@ -95,15 +95,15 @@ Versions and compatibility checked against official sources.
   filtering, sorting, loading a second page, navigating to a detail, and
   adding, removing, and undoing removal of a bookmark worked under the
   production content security policy.
-- The Linux/amd64 Docker candidate passed 29 HTTP checks, including the
-  homepage, comics, bookmarks, both detail types and their related-data endpoints, pagination, 400/404/405
-  responses, favicon, manifest, icon, and built JS and CSS. Without
+- The Linux/amd64 Docker candidate passed 35 HTTP checks, including the
+  homepage, comics, bookmarks, both detail types and their related-data endpoints, pagination, error statuses,
+  Pages Router data responses, favicon, manifest, icon, and built JS and CSS. Without
   credentials the catalog returned 503, while bookmarks and the favicon
   returned 200. The runner reported UID 1001, Node 26.13.1, OpenSSL 3.5.9,
   and PostCSS 8.5.34. The runner filesystem had no npm executable or
   `.env.local`.
 - Trivy 0.76.2 scanned the local candidate image ID
-  `sha256:ae80745df2911b968165c98a61caed33d6cd65006b416bf8a0db9bff0129ee7a`.
+  `sha256:fd41868ed5fbb0034427e7899c3b9579bd4ec122a49d1c4d6dce28b9a39a8ff9`.
   With the 2026-11-28 19:00 UTC database, it reported zero Alpine or Node
   package vulnerabilities at every severity and zero secrets. The
   candidate was built and scanned locally.
