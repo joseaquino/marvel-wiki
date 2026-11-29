@@ -3,45 +3,31 @@ import { useEffect, useState } from "react";
 
 import ItemDetailNav from "../../components/itemDetailNav";
 import ComicCard from "../../components/comicCard";
-import { getCharacter, getCharacterComics } from "../../services/characters";
+import { detailPage } from "../../services/marvelCatalog.mjs";
+import CatalogError from "../../components/CatalogError";
+import RelatedCatalog from "../../components/RelatedCatalog";
 import {
   isCharacterBookmarked,
   toggleCharacterBookmark,
-} from "../../services/bookmarks";
+} from "../../services/bookmarks.mjs";
 
-const CharacterDetailPage = ({ character }) => {
-  const [comics, setComics] = useState([]);
-  const [comicsLoaded, setComicsLoaded] = useState(false);
+const CharacterDetails = ({ character }) => {
   const [isBookmarked, setIsBookmarked] = useState(false);
 
   useEffect(() => {
-    // Since the component also renders on the server where there is no
-    // Local Storage, we need to delay the bookmark state until the component mounts
-    const checkIfBookmarked = isCharacterBookmarked(character.id);
-    if (isBookmarked !== checkIfBookmarked) {
-      setIsBookmarked(checkIfBookmarked);
-    }
+    setIsBookmarked(isCharacterBookmarked(character.id));
+  }, [character.id]);
 
-    // Load the associated characters when component loads to not
-    // extend more the response of the page as this content is secondary
-    // and only needs to be loaded when mount
-    if (character.id) {
-      getCharacterComics(character.id)
-        .then(setComics)
-        .then(() => setComicsLoaded(true));
-    }
-  }, []);
-
-  // Toggles the bookmark state of the loaded comic and triggers
-  // the removal of it from the Local Storage
   const toggleBookmark = () => {
     toggleCharacterBookmark(character);
-    setIsBookmarked(!isBookmarked);
+    const bookmarked = isCharacterBookmarked(character.id);
+    setIsBookmarked(bookmarked);
+    return bookmarked;
   };
 
   return (
     <>
-      <Head>Profile page of comic character {character.name}</Head>
+      <Head><title>{character.name}</title></Head>
       <div className="main-container detail-page" role="main">
         <ItemDetailNav
           backUrl="/"
@@ -53,7 +39,7 @@ const CharacterDetailPage = ({ character }) => {
         />
         <div className="detail-contents">
           <div className="detail-image character-ratio">
-            <span style={{ backgroundImage: `url(${character.thumbnail})` }} />
+            <span style={{ backgroundImage: character.thumbnail ? `url(${character.thumbnail})` : undefined }} />
           </div>
           <div className="detail-info">
             <h1>{character.name}</h1>
@@ -66,17 +52,13 @@ const CharacterDetailPage = ({ character }) => {
             )}
             <div className="detail-divider" />
             <h2>Comics</h2>
-            {comicsLoaded && comics.length === 0 ? (
-              <span className="no-value">
-                There are no comics listed for this character.
-              </span>
-            ) : (
-              <div className="detail-characters">
-                {comics.map((comic, idx) => (
-                  <ComicCard key={idx} {...comic} />
-                ))}
-              </div>
-            )}
+            <RelatedCatalog
+              collection="characters"
+              id={character.id}
+              label="comics"
+              emptyMessage="There are no comics listed for this character."
+              Card={ComicCard}
+            />
             <div className="detail-divider" />
             <h2>Stories</h2>
             {character.stories.length === 0 ? (
@@ -99,9 +81,12 @@ const CharacterDetailPage = ({ character }) => {
   );
 };
 
-CharacterDetailPage.getInitialProps = async ({ query }) => {
-  const character = await getCharacter(query.characterID);
-  return { character };
-};
+export function getServerSideProps({ params, req, res }) {
+  return detailPage("characters", params.characterID, { req, res });
+}
 
-export default CharacterDetailPage;
+export default function CharacterDetailPage({ item, error }) {
+  return error ? <CatalogError status={error} /> : (
+    <CharacterDetails key={item.id} character={item} />
+  );
+}

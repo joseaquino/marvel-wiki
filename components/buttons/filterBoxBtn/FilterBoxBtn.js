@@ -1,10 +1,9 @@
 import React, { useState } from "react";
-import Router, { useRouter } from "next/router";
+import { useRouter } from "next/router";
 
 import FilterIcon from "../../icons/FilterIcon";
 import ExpandableBtn from "../expandableBtn";
 
-import { toQueryString } from "../../../services/marvelApi";
 
 import style from "./FilterBoxBtn.module.scss";
 
@@ -13,7 +12,7 @@ const FilterBoxBtn = ({ tabs, isOpen, onBtnClick }) => {
   const [activeTab, setActiveTab] = useState(() => {
     let tabActiveFromQuery = tabs.reduce((active, tab) => {
       if (router.query.filterBy === tab.queryKey) {
-        return { ...tab, value: router.query.searchQuery };
+        return { ...tab, value: typeof router.query.searchQuery === "string" ? router.query.searchQuery : "" };
       }
 
       return active;
@@ -37,16 +36,12 @@ const FilterBoxBtn = ({ tabs, isOpen, onBtnClick }) => {
         filterBy: activeTab.queryKey,
         searchQuery: activeTab.value,
       };
-      const url = `${router.pathname}${toQueryString(query)}`;
-      Router.push(url);
+      router.push({ pathname: router.pathname, query });
     }
   };
 
   const updateActivetab = (selectedTab) => {
     if (activeTab.queryKey !== selectedTab.queryKey) {
-      tabs = tabs.map((tab) =>
-        tab.queryKey === activeTab.queryKey ? activeTab : tab
-      );
       setActiveTab(selectedTab);
     }
   };
@@ -81,8 +76,11 @@ const FilterBoxBtn = ({ tabs, isOpen, onBtnClick }) => {
           ))}
         </div>
         <form onSubmit={handleFilterSubmit}>
+          {activeTab.hint && <p id="catalog-filter-hint">{activeTab.hint}</p>}
           <input
-            label={`Search by ${activeTab.text}`}
+            aria-label={`Search by ${activeTab.text}`}
+            aria-describedby={activeTab.hint ? "catalog-filter-hint" : undefined}
+            maxLength={100}
             type="text"
             value={activeTab.value ? activeTab.value : ""}
             onChange={updateTabValue}

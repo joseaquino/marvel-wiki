@@ -8,8 +8,8 @@ import style from "./MainNav.module.scss";
 
 const charactersFilterTabs = [
   { queryKey: "name", text: "Name" },
-  { queryKey: "comic", text: "Comic" },
-  { queryKey: "story", text: "Story" },
+  { queryKey: "comic", text: "Comic IDs", hint: "Enter up to 10 numeric IDs, separated by commas." },
+  { queryKey: "story", text: "Story IDs", hint: "Enter up to 10 numeric IDs, separated by commas." },
 ];
 
 const comicsFilterTabs = [
@@ -65,7 +65,7 @@ const MainNav = () => {
         <span className={style.activeIndicator} />
       </nav>
       {hasFilters() ? (
-        <div className={style.pageFilters}>{filters[pathname]}</div>
+        <div className={style.pageFilters} key={pathname}>{filters[pathname]}</div>
       ) : null}
     </div>
   ) : null;

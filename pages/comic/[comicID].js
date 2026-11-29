@@ -3,40 +3,28 @@ import { useEffect, useState } from 'react'
 
 import ItemDetailNav from '../../components/itemDetailNav'
 import CharacterCard from '../../components/characterCard'
-import { getComic, getComicCharacters } from '../../services/comics'
-import { toggleComicBookmark, isComicBookmarked } from '../../services/bookmarks'
+import { detailPage } from '../../services/marvelCatalog.mjs'
+import CatalogError from '../../components/CatalogError'
+import RelatedCatalog from '../../components/RelatedCatalog'
+import { toggleComicBookmark, isComicBookmarked } from '../../services/bookmarks.mjs'
 
-const ComicDetailPage = ({ comic }) => {
-	const [characters, setCharacters] = useState([])
-	const [charactersLoaded, setCharactersLoaded] = useState(false)
+const ComicDetails = ({ comic }) => {
 	const [isBookmarked, setIsBookmarked] = useState(false)
 
 	useEffect(() => {
-		// Since the component also renders on the server where there is no
-		// Local Storage, we need to delay the bookmark state until the component mounts
-		const checkIfBookmarked = isComicBookmarked(comic.id)
-		if (isBookmarked !== checkIfBookmarked) {
-			setIsBookmarked(checkIfBookmarked)
-		}
+		setIsBookmarked(isComicBookmarked(comic.id))
+	}, [comic.id])
 
-		// Load the associated characters when component loads to not
-		// extend more the response of the page as this content is secondary
-		// and only needs to be loaded when mount
-		getComicCharacters(comic.id)
-			.then(setCharacters)
-			.then(() => setCharactersLoaded(true))
-	}, [])
-
-	// Toggles the bookmark state of the loaded comic and triggers
-	// the removal of it from the Local Storage
 	const toggleBookmark = () => {
 		toggleComicBookmark(comic)
-		setIsBookmarked(!isBookmarked)
+		const bookmarked = isComicBookmarked(comic.id)
+		setIsBookmarked(bookmarked)
+		return bookmarked
 	}
 
 	return (
 		<>
-			<Head>Detail page of for comic { comic.title }</Head>
+			<Head><title>{comic.title}</title></Head>
 			<div className="main-container detail-page" role="main">
 				<ItemDetailNav
 					backUrl="/comics"
@@ -48,7 +36,7 @@ const ComicDetailPage = ({ comic }) => {
 				/>
 				<div className="detail-contents">
 					<div className="detail-image comic-ratio">
-						<span style={{ backgroundImage: `url(${comic.thumbnail})` }}/>
+						<span style={{ backgroundImage: comic.thumbnail ? `url(${comic.thumbnail})` : undefined }}/>
 					</div>
 					<div className="detail-info">
 						<h1>{ comic.title }</h1>
@@ -59,13 +47,13 @@ const ComicDetailPage = ({ comic }) => {
 						}
 						<div className="detail-divider" />
 						<h2>Characters</h2>
-						{
-							charactersLoaded && characters.length === 0
-								? <span className="no-value">There are no characters listed for this comic book.</span>
-								: <div className="detail-characters">
-									{ characters.map((character, idx) => <CharacterCard key={idx} {...character} />) }
-								</div>
-						}
+						<RelatedCatalog
+							collection="comics"
+							id={comic.id}
+							label="characters"
+							emptyMessage="There are no characters listed for this comic book."
+							Card={CharacterCard}
+						/>
 						<div className="detail-divider" />
 						<h2>Stories</h2>
 						{
@@ -82,9 +70,12 @@ const ComicDetailPage = ({ comic }) => {
 	)
 }
 
-ComicDetailPage.getInitialProps = async ({ query }) => {
-	const comic = await getComic(query.comicID)
-	return { comic }
+export function getServerSideProps({ params, req, res }) {
+	return detailPage('comics', params.comicID, { req, res })
 }
 
-export default ComicDetailPage
+export default function ComicDetailPage({ item, error }) {
+	return error ? <CatalogError status={error} /> : (
+		<ComicDetails key={item.id} comic={item} />
+	)
+}

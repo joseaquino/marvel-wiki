@@ -4,29 +4,35 @@
   "version": "1.0.0",
   "author": "Jose G. Aquino <joseaquino@logikode.tech",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint"
+    "dev": "next dev --webpack",
+    "build": "next build --webpack && node scripts/copy-standalone-assets.mjs",
+    "start": "node .next/standalone/server.js",
+    "lint": "eslint .",
+    "test": "node --test \"test/*.test.mjs\""
   },
   "dependencies": {
-    "isomorphic-unfetch": "^4.0.2",
-    "next": "^15.5.28",
-    "nprogress": "^0.2.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "react-window": "^1.8.11"
+    "next": "16.4.6",
+    "nprogress": "0.2.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-window": "2.5.4"
   },
   "license": "MIT",
   "keywords": [],
   "devDependencies": {
-    "sass": "^1.85.0"
+    "@next/eslint-plugin-next": "16.4.6",
+    "eslint": "10.16.0",
+    "globals": "17.14.0",
+    "sass": "1.108.2"
   },
-  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e",
-  "resolutions": {
-    "immutable": "5.1.8",
-    "nanoid": "3.3.18",
-    "next/postcss": "8.5.18",
-    "source-map-js": "1.2.2"
+  "packageManager": "npm@12.2.3",
+  "engines": {
+    "node": ">=26.13.1 <27",
+    "npm": ">=12.2.3 <13"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "8.5.34"
+    }
   }
 }

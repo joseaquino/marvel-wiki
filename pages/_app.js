@@ -1,6 +1,7 @@
 import NProgress from "nprogress";
 import Router from "next/router";
 
+import "nprogress/nprogress.css";
 import "../assets/styles/app.scss";
 import headerStyle from "../components/brandHeader/BrandHeader.module.scss"
 

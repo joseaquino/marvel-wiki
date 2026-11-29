@@ -27,7 +27,7 @@ const ExpandableBtn = ({ hoverWidth, text, icon, action, keepOpen }) => {
       onBlur={contractButton}
       onMouseLeave={contractButton}
       style={{ width }}
-      aria-label="text"
+      aria-label={text}
     >
       <div className={style.btnIcon}>
         <Icon />
