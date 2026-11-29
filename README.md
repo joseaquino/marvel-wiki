@@ -23,7 +23,10 @@ npm test
 npm run dev
 ```
 
-Copy `.env.sample` to `.env.local` and set `MARVEL_PUBLIC_KEY` and
+Marvel sunset the developer portal. Use the [fixture smoke test](docs/dependency-security-audit.md#repeat-the-standalone-smoke-check)
+to exercise the catalog locally.
+
+To configure the legacy integration, copy `.env.sample` to `.env.local` and set `MARVEL_PUBLIC_KEY` and
 `MARVEL_PRIVATE_KEY` before starting the app. Both keys are read by the server.
 Visit http://localhost:3000 to browse. Catalog pages show an unavailable message
 when the keys are missing or the gateway fails. Bookmarks are stored in the browser.

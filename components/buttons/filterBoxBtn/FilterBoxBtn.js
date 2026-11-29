@@ -42,9 +42,6 @@ const FilterBoxBtn = ({ tabs, isOpen, onBtnClick }) => {
 
   const updateActivetab = (selectedTab) => {
     if (activeTab.queryKey !== selectedTab.queryKey) {
-      tabs = tabs.map((tab) =>
-        tab.queryKey === activeTab.queryKey ? activeTab : tab
-      );
       setActiveTab(selectedTab);
     }
   };
@@ -79,8 +76,10 @@ const FilterBoxBtn = ({ tabs, isOpen, onBtnClick }) => {
           ))}
         </div>
         <form onSubmit={handleFilterSubmit}>
+          {activeTab.hint && <p id="catalog-filter-hint">{activeTab.hint}</p>}
           <input
             aria-label={`Search by ${activeTab.text}`}
+            aria-describedby={activeTab.hint ? "catalog-filter-hint" : undefined}
             maxLength={100}
             type="text"
             value={activeTab.value ? activeTab.value : ""}

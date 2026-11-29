@@ -17,7 +17,12 @@ export const getBookmarks = () => {
 			const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY))
 			for (const type of [CHARACTERS_KEY, COMIC_KEY]) {
 				if (Array.isArray(stored?.[type])) {
-					_bookmarks[type] = stored[type].filter(item => Number.isSafeInteger(item?.id) && item.id > 0)
+					const label = type === CHARACTERS_KEY ? 'name' : 'title'
+					_bookmarks[type] = stored[type]
+						.filter(item => Number.isSafeInteger(item?.id) && item.id > 0 && typeof item[label] === 'string')
+						.map(item => item.thumbnail == null || typeof item.thumbnail === 'string'
+							? item
+							: { ...item, thumbnail: null })
 				}
 			}
 		} catch {

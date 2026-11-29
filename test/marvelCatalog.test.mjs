@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { getCatalogList, getCatalogDetail, listPage } from '../services/marvelCatalog.mjs'
+import { getCatalogList, getCatalogDetail, getRelatedCatalogItems, detailPage, listPage } from '../services/marvelCatalog.mjs'
 
 function mockGateway(t, handler) {
   const credentials = {
@@ -58,22 +58,36 @@ test('invalid catalog input and invalid detail IDs never call Marvel', async t =
   await assert.rejects(getCatalogList('comics', { sort: ['up', 'down'] }), { status: 400 })
   await assert.rejects(getCatalogList('comics', { filterBy: 'name', searchQuery: 'Spider' }), { status: 400 })
   await assert.rejects(getCatalogList('characters', { filterBy: 'comic', searchQuery: 'Spider' }), { status: 400 })
+  await assert.rejects(getCatalogList('characters', { filterBy: 'story', searchQuery: '1,2,3,4,5,6,7,8,9,10,11' }), { status: 400 })
+  await assert.rejects(getCatalogList('comics', { filterBy: 'format', searchQuery: 'Audio book' }), { status: 400 })
   await assert.rejects(getCatalogList('comics', {}, '25'), { status: 400 })
   await assert.rejects(getCatalogList('characters', {}, '1000020'), { status: 400 })
   assert.equal(await getCatalogDetail('characters', 'unknown'), null)
+  await assert.rejects(getRelatedCatalogItems('characters', 'unknown'), { status: 404 })
+  await assert.rejects(getRelatedCatalogItems('unknown', '123'), { status: 404 })
   assert.equal(fetch.mock.callCount(), 0)
 })
 
-test('missing detail is a 404 and related outages preserve the primary record', async t => {
+test('normalizes ID separators and formats before calling Marvel', async t => {
+  const fetch = mockGateway(t, async () => result())
+  await getCatalogList('characters', { filterBy: 'comic', searchQuery: ' 123 , 456 ' })
+  await getCatalogList('comics', { filterBy: 'format', searchQuery: ' Graphic Novel ' })
+  assert.equal(new URL(fetch.mock.calls[0].arguments[0]).searchParams.get('comics'), '123,456')
+  assert.equal(new URL(fetch.mock.calls[1].arguments[0]).searchParams.get('format'), 'graphic novel')
+})
+
+test('detail renders from one request and related failures are independent', async t => {
   const fetch = mockGateway(t, async url => {
     if (new URL(url).pathname.endsWith('/999')) return new Response(null, { status: 404 })
     if (new URL(url).pathname.endsWith('/comics')) return new Response(null, { status: 429 })
     return result({ ...fixtureCharacter, thumbnail: { path: 'https://example.com/image', extension: 'jpg' } })
   })
-  assert.equal(await getCatalogDetail('characters', '999'), null)
-  const detail = await getCatalogDetail('characters', '123')
-  assert.equal(detail.item.thumbnail, null)
-  assert.equal(detail.related, null)
+  assert.deepEqual(await detailPage('characters', '999', {}), { notFound: true })
+  const { props } = await detailPage('characters', '123', {})
+  assert.equal(props.item.thumbnail, null)
+  assert.equal(props.item.id, 123)
+  assert.equal(fetch.mock.callCount(), 2)
+  await assert.rejects(getRelatedCatalogItems('characters', '123'), { status: 503 })
   assert.equal(fetch.mock.callCount(), 3)
 })
 

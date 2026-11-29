@@ -39,7 +39,7 @@ const LoadMoreBtn = ({ loaderFunc }) => {
           "Load more"
         )}
       </button>
-      {failed && <p role="alert">Could not load more. Try again.</p>}
+      {failed && <p role="alert" className="catalog-alert">Could not load more. Try again.</p>}
     </div>
   );
 };

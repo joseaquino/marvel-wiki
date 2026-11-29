@@ -3,6 +3,10 @@ import { createHash } from 'node:crypto'
 const ENDPOINT = 'https://gateway.marvel.com/v1/public'
 const PAGE_SIZE = 20
 const TIMEOUT_MS = 5000
+const COMIC_FORMATS = new Set([
+  'comic', 'magazine', 'trade paperback', 'hardcover', 'digest',
+  'graphic novel', 'digital comic', 'infinite comic',
+])
 const collections = {
   characters: {
     order: 'name',
@@ -100,9 +104,15 @@ export async function getCatalogList(collection, query, offset = '0') {
       throw new CatalogError(400)
     }
 
-    const value = searchQuery.trim()
-    if ((filterBy === 'comic' || filterBy === 'story') && !/^\d+(?:,\s*\d+)*$/.test(value)) {
-      throw new CatalogError(400)
+    let value = searchQuery.trim()
+    if (filterBy === 'comic' || filterBy === 'story') {
+      const ids = value.split(',').map(id => id.trim())
+      if (ids.length > 10 || !ids.every(isCatalogId)) throw new CatalogError(400)
+      value = ids.join(',')
+    }
+    if (filterBy === 'format') {
+      value = value.toLowerCase()
+      if (!COMIC_FORMATS.has(value)) throw new CatalogError(400)
     }
     if (filterBy === 'issueNumber' && !/^\d+(?:\.\d+)?$/.test(value)) {
       throw new CatalogError(400)
@@ -119,22 +129,28 @@ export async function getCatalogList(collection, query, offset = '0') {
   }
 }
 
+function isCatalogId(id) {
+  return typeof id === 'string' && /^[1-9]\d{0,9}$/.test(id)
+}
+
 export async function getCatalogDetail(collection, id) {
-  if (typeof id !== 'string' || !/^[1-9]\d{0,9}$/.test(id)) return null
+  if (!isCatalogId(id)) return null
 
   const data = await request(`${collection}/${id}`)
   if (!data?.results.length) return null
   const item = pickItem(collection, data.results[0])
   if (!item) throw new CatalogError(503)
 
-  const related = collections[collection].related
-  try {
-    const response = await request(`${collection}/${id}/${related}`, { limit: PAGE_SIZE })
-    return { item, related: response?.results.map(record => pickItem(related, record)).filter(Boolean) ?? [] }
-  } catch (error) {
-    if (!(error instanceof CatalogError)) throw error
-    return { item, related: null }
+  return item
+}
+
+export async function getRelatedCatalogItems(collection, id) {
+  if (typeof collection !== 'string' || !Object.hasOwn(collections, collection) || !isCatalogId(id)) {
+    throw new CatalogError(404)
   }
+  const { related } = collections[collection]
+  const data = await request(`${collection}/${id}/${related}`, { limit: PAGE_SIZE })
+  return data?.results.map(record => pickItem(related, record)).filter(Boolean) ?? []
 }
 
 export async function listPage(collection, { query, res }) {
@@ -149,8 +165,8 @@ export async function listPage(collection, { query, res }) {
 
 export async function detailPage(collection, id, res) {
   try {
-    const detail = await getCatalogDetail(collection, id)
-    return detail ? { props: detail } : { notFound: true }
+    const item = await getCatalogDetail(collection, id)
+    return item ? { props: { item } } : { notFound: true }
   } catch (error) {
     if (!(error instanceof CatalogError)) throw error
     res.statusCode = error.status

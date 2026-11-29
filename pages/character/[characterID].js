@@ -5,12 +5,13 @@ import ItemDetailNav from "../../components/itemDetailNav";
 import ComicCard from "../../components/comicCard";
 import { detailPage } from "../../services/marvelCatalog.mjs";
 import CatalogError from "../../components/CatalogError";
+import RelatedCatalog from "../../components/RelatedCatalog";
 import {
   isCharacterBookmarked,
   toggleCharacterBookmark,
 } from "../../services/bookmarks.mjs";
 
-const CharacterDetails = ({ character, comics }) => {
+const CharacterDetails = ({ character }) => {
   const [isBookmarked, setIsBookmarked] = useState(false);
 
   useEffect(() => {
@@ -51,19 +52,13 @@ const CharacterDetails = ({ character, comics }) => {
             )}
             <div className="detail-divider" />
             <h2>Comics</h2>
-            {comics === null ? (
-              <p>Related comics are temporarily unavailable.</p>
-            ) : comics.length === 0 ? (
-              <span className="no-value">
-                There are no comics listed for this character.
-              </span>
-            ) : (
-              <div className="detail-characters">
-                {comics.map((comic, idx) => (
-                  <ComicCard key={idx} {...comic} />
-                ))}
-              </div>
-            )}
+            <RelatedCatalog
+              collection="characters"
+              id={character.id}
+              label="comics"
+              emptyMessage="There are no comics listed for this character."
+              Card={ComicCard}
+            />
             <div className="detail-divider" />
             <h2>Stories</h2>
             {character.stories.length === 0 ? (
@@ -90,8 +85,8 @@ export function getServerSideProps({ params, res }) {
   return detailPage("characters", params.characterID, res);
 }
 
-export default function CharacterDetailPage({ item, related, error }) {
+export default function CharacterDetailPage({ item, error }) {
   return error ? <CatalogError status={error} /> : (
-    <CharacterDetails key={item.id} character={item} comics={related} />
+    <CharacterDetails key={item.id} character={item} />
   );
 }

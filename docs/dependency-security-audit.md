@@ -66,11 +66,12 @@ Versions and compatibility checked against official sources.
 - **Historical Marvel key.** Gitleaks 8.30.1 flagged one credential in the
   historical `.env.local` from commit `3f4842f`. Revoke or rotate the exposed
   key if it is still active. Its current validity is unknown.
-- **Confirm live Marvel access.** The unauthenticated gateway returned HTTP 500
-  and the developer portal redirected to Marvel's main site during the review.
-  Fixture checks cover application behavior. Verify authenticated catalog
-  access and provision both runtime keys before promoting a release. Anonymous
-  readers still share the upstream quota.
+- **Replace the retired catalog provider.** Marvel confirmed the developer
+  portal sunset in a November 2025 notice to developers. The gateway returned
+  HTTP 500 during the review. Fixture checks cover application behavior. A
+  working catalog depends on a replacement data source. If that source uses
+  a shared quota, apply its caching rules and request budget across both the
+  server-rendered pages and catalog API routes.
 - **Registry scan.** The recorded on-demand scan
   `ae97db0a-be2d-4473-9534-da7928e62965` and current Artifact Registry results
   agree for the deployed PR #20 image
@@ -87,22 +88,22 @@ Versions and compatibility checked against official sources.
   unchanged at SHA-256
   `ac67c6aa2c93f439b88f7fc034690520278464d76052a5d12e3fce1138487d00`.
   Full and production-only npm audits reported zero findings.
-- ESLint, seven Node regression tests, and the webpack standalone production
+- ESLint, eight Node regression tests, and the webpack standalone production
   build passed. The tests cover provider signing, filter encoding, validation,
   upstream errors, missing credentials, details, and stored bookmarks.
 - Local development and standalone starts passed with fixtures. In the browser,
   filtering, sorting, loading a second page, navigating to a detail, and
   adding, removing, and undoing removal of a bookmark worked under the
   production content security policy.
-- The Linux/amd64 Docker candidate passed 25 HTTP checks, including the
-  homepage, comics, bookmarks, both detail types, pagination, 400/404/405
+- The Linux/amd64 Docker candidate passed 29 HTTP checks, including the
+  homepage, comics, bookmarks, both detail types and their related-data endpoints, pagination, 400/404/405
   responses, favicon, manifest, icon, and built JS and CSS. Without
   credentials the catalog returned 503, while bookmarks and the favicon
   returned 200. The runner reported UID 1001, Node 26.13.1, OpenSSL 3.5.9,
   and PostCSS 8.5.34. The runner filesystem had no npm executable or
   `.env.local`.
 - Trivy 0.76.2 scanned the local candidate image ID
-  `sha256:da3a9ae6f22f46be7e05c9b5940f45dd25adccf37426f671b9ce9038c4fd4499`.
+  `sha256:ae80745df2911b968165c98a61caed33d6cd65006b416bf8a0db9bff0129ee7a`.
   With the 2026-11-28 19:00 UTC database, it reported zero Alpine or Node
   package vulnerabilities at every severity and zero secrets. The
   candidate was built and scanned locally.

@@ -5,9 +5,10 @@ import ItemDetailNav from '../../components/itemDetailNav'
 import CharacterCard from '../../components/characterCard'
 import { detailPage } from '../../services/marvelCatalog.mjs'
 import CatalogError from '../../components/CatalogError'
+import RelatedCatalog from '../../components/RelatedCatalog'
 import { toggleComicBookmark, isComicBookmarked } from '../../services/bookmarks.mjs'
 
-const ComicDetails = ({ comic, characters }) => {
+const ComicDetails = ({ comic }) => {
 	const [isBookmarked, setIsBookmarked] = useState(false)
 
 	useEffect(() => {
@@ -46,15 +47,13 @@ const ComicDetails = ({ comic, characters }) => {
 						}
 						<div className="detail-divider" />
 						<h2>Characters</h2>
-						{
-							characters === null
-								? <p>Related characters are temporarily unavailable.</p>
-								: characters.length === 0
-								? <span className="no-value">There are no characters listed for this comic book.</span>
-								: <div className="detail-characters">
-									{ characters.map((character, idx) => <CharacterCard key={idx} {...character} />) }
-								</div>
-						}
+						<RelatedCatalog
+							collection="comics"
+							id={comic.id}
+							label="characters"
+							emptyMessage="There are no characters listed for this comic book."
+							Card={CharacterCard}
+						/>
 						<div className="detail-divider" />
 						<h2>Stories</h2>
 						{
@@ -75,8 +74,8 @@ export function getServerSideProps({ params, res }) {
 	return detailPage('comics', params.comicID, res)
 }
 
-export default function ComicDetailPage({ item, related, error }) {
+export default function ComicDetailPage({ item, error }) {
 	return error ? <CatalogError status={error} /> : (
-		<ComicDetails key={item.id} comic={item} characters={related} />
+		<ComicDetails key={item.id} comic={item} />
 	)
 }
