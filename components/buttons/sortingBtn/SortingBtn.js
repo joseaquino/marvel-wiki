@@ -1,11 +1,10 @@
 import React from "react";
-import Router, { useRouter } from "next/router";
+import { useRouter } from "next/router";
 
 import SortAlphaDownIcon from "../../icons/SortAlphaDown";
 import SortAlphaUpIcon from "../../icons/SortAlphaUp";
 import ExpandableBtn from "../expandableBtn";
 
-import { toQueryString } from "../../../services/marvelApi";
 
 const SortingBtn = () => {
   const router = useRouter();
@@ -17,8 +16,7 @@ const SortingBtn = () => {
       sort: sorting === "down" ? "up" : "down",
     };
 
-    let url = `${router.pathname}${toQueryString(query)}`;
-    Router.push(url);
+    router.push({ pathname: router.pathname, query });
   };
 
   return (

@@ -5,9 +5,17 @@ import style from "./LoadMoreBtn.module.scss";
 const LoadMoreBtn = ({ loaderFunc }) => {
   const [loading, setLoadingState] = useState(false);
 
-  const loadMoreItems = () => {
+  const [failed, setFailed] = useState(false);
+  const loadMoreItems = async () => {
     setLoadingState(true);
-    return loaderFunc().then(() => setLoadingState(false));
+    setFailed(false);
+    try {
+      await loaderFunc();
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoadingState(false);
+    }
   };
 
   return (
@@ -18,6 +26,7 @@ const LoadMoreBtn = ({ loaderFunc }) => {
         }
         type="button"
         onClick={loadMoreItems}
+        disabled={loading}
       >
         {loading ? (
           <div className={style.loader}>
@@ -27,9 +36,10 @@ const LoadMoreBtn = ({ loaderFunc }) => {
             <div></div>
           </div>
         ) : (
-          "CLick to Load More..."
+          "Load more"
         )}
       </button>
+      {failed && <p role="alert">Could not load more. Try again.</p>}
     </div>
   );
 };

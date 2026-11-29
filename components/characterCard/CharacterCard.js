@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import {
   isCharacterBookmarked,
   toggleCharacterBookmark,
-} from "../../services/bookmarks";
+} from "../../services/bookmarks.mjs";
 import BookmarkBtn from "../buttons/bookmarkBtn/BookmarkBtn";
 import style from "./CharacterCard.module.scss";
 
@@ -37,7 +37,7 @@ const CharacterCard = ({ id, name, thumbnail, description, stories }) => {
         prefetch={false}
       >
         <div className={style.cardImage}>
-          <span style={{ backgroundImage: `url(${thumbnail})` }} />
+          <span style={{ backgroundImage: thumbnail ? `url(${thumbnail})` : undefined }} />
           <svg
             width="238"
             height="43"

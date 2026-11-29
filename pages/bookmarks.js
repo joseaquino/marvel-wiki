@@ -1,19 +1,18 @@
 import Head from "next/head";
 import Link from "next/link";
-import { FixedSizeList as List } from "react-window";
+import { List } from "react-window";
 
 import { useEffect, useRef, useState } from "react";
 
 import CharactersIcon from "../components/icons/CharactersIcon";
 import ComicsIcon from "../components/icons/ComicsIcon";
 
-import { getBookmarks, removeMarkedBookmarks } from "../services/bookmarks";
+import { getBookmarks, removeMarkedBookmarks } from "../services/bookmarks.mjs";
 
-const makeBookmarkListItem =
-  (bookmarks, menu, removalAction, reverseRemoval) =>
-  ({ index, style }) =>
+const BookmarkListItem = ({ index, style, bookmarks, menu, removalAction, reverseRemoval, ariaAttributes }) =>
     (
       <div
+        {...ariaAttributes}
         style={style}
         className={
           bookmarks[menu][index].markedForRemoval
@@ -33,7 +32,7 @@ const makeBookmarkListItem =
             <span
               className="item-image"
               style={{
-                backgroundImage: `url(${bookmarks[menu][index].thumbnail})`,
+                backgroundImage: bookmarks[menu][index].thumbnail ? `url(${bookmarks[menu][index].thumbnail})` : undefined,
               }}
             />
             <h1>
@@ -90,7 +89,7 @@ const BookmarksPage = () => {
     currentBookmarks.current = newBookmarks;
   };
 
-  const reverRemoval = (id) => {
+  const reverseRemoval = (id) => {
     const modifiedBookmarks = activeBookmarks[activeMenu].map((bookmark) =>
       bookmark.id === id ? { ...bookmark, markedForRemoval: false } : bookmark
     );
@@ -107,7 +106,7 @@ const BookmarksPage = () => {
     <>
       <Head>
         <title>
-          Bookmarked comics and characaters from the Marvel collection.
+          Bookmarked comics and characters from the Marvel collection.
         </title>
       </Head>
       <div className="main-container bookmarks" role="main">
@@ -132,18 +131,17 @@ const BookmarksPage = () => {
         <div className="bookmarks-container">
           {activeBookmarks ? (
             <List
-              height={384}
-              itemCount={activeBookmarks[activeMenu].length}
-              itemSize={84}
-              width="100%"
-            >
-              {makeBookmarkListItem(
-                activeBookmarks,
-                activeMenu,
-                markForRemoval,
-                reverRemoval
-              )}
-            </List>
+              style={{ height: 384, width: "100%" }}
+              rowCount={activeBookmarks[activeMenu].length}
+              rowHeight={84}
+              rowComponent={BookmarkListItem}
+              rowProps={{
+                bookmarks: activeBookmarks,
+                menu: activeMenu,
+                removalAction: markForRemoval,
+                reverseRemoval,
+              }}
+            />
           ) : null}
         </div>
       </div>

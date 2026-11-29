@@ -1,42 +1,35 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/router";
-
-import useDidUpdate from "../../services/useDidUpdateHook";
 import LoadMoreBtn from "../buttons/loadMoreBtn";
 
-const ContinousLoadingGrid = ({ cards, total, onLoadMore, cardItemRender }) => {
-  const router = useRouter();
-  const currentPage = useRef(1);
-  const CardItem = cardItemRender;
-  const [cardsState, setCardsState] = useState(cards);
+const PAGE_SIZE = 20;
 
-  useDidUpdate(() => setCardsState(cards), [cards]);
+export default function ContinuousLoadingGrid({ cards, total, collection, cardItemRender: CardItem }) {
+  const { query } = useRouter();
+  const nextOffset = useRef(PAGE_SIZE);
+  const [items, setItems] = useState(cards);
+  const [remaining, setRemaining] = useState(total > PAGE_SIZE);
 
-  const getQuery = () => ({
-    currentPage: currentPage.current,
-    ...router.query,
-  });
+  const loadMore = async () => {
+    const params = new URLSearchParams({ offset: nextOffset.current });
+    for (const name of ["sort", "filterBy", "searchQuery"]) {
+      if (typeof query[name] === "string") params.set(name, query[name]);
+    }
+    const response = await fetch(`/api/catalog/${collection}?${params}`);
+    if (!response.ok) throw new Error("Catalog request failed");
 
-  const concatNewCards = (nextSetOfCards) =>
-    setCardsState(cardsState.concat(nextSetOfCards));
-
-  const increasePageNum = () => (currentPage.current = currentPage.current + 1);
-
-  const loadNextSetOfCards = () =>
-    onLoadMore(getQuery()).then(concatNewCards).then(increasePageNum);
+    const { cards: nextItems, total: nextTotal } = await response.json();
+    nextOffset.current += PAGE_SIZE;
+    setItems(current => current.concat(nextItems));
+    setRemaining(nextOffset.current < nextTotal);
+  };
 
   return (
     <div className="main-container" role="main">
       <div className="info-cards">
-        {cardsState.map((cardProps, idx) => (
-          <CardItem key={idx} {...cardProps} />
-        ))}
+        {items.map((card, index) => <CardItem key={`${card.id}-${index}`} {...card} />)}
       </div>
-      {cardsState.length < total ? (
-        <LoadMoreBtn loaderFunc={loadNextSetOfCards} />
-      ) : null}
+      {remaining ? <LoadMoreBtn loaderFunc={loadMore} /> : null}
     </div>
   );
-};
-
-export default ContinousLoadingGrid;
+}

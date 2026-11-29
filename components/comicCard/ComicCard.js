@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import {
   isComicBookmarked,
   toggleComicBookmark,
-} from "../../services/bookmarks";
+} from "../../services/bookmarks.mjs";
 import BookmarkBtn from "../buttons/bookmarkBtn";
 import style from "./ComicCard.module.scss";
 
@@ -43,7 +43,7 @@ const ComicCard = ({
         <div className={style.comicPortraitFrame}>
           <div
             className={style.comicPortrait}
-            style={{ backgroundImage: `url(${thumbnail})` }}
+            style={{ backgroundImage: thumbnail ? `url(${thumbnail})` : undefined }}
           />
         </div>
         <div className={style.comicDetails}>

@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict'
+
+const base = process.argv[2] ?? 'http://127.0.0.1:43127'
+async function check(path, status, content, method = 'GET') {
+  const response = await fetch(new URL(path, base), { method })
+  assert.equal(response.status, status, path)
+  const body = await response.text()
+  if (content) assert.match(body, content, path)
+  assert.doesNotMatch(body, /fixture-private|fixture-public/, path)
+  console.log(`${method} ${path} → ${status}`)
+  return { body, headers: response.headers }
+}
+
+const { body, headers } = await check('/', 200, /Fixture Character/)
+assert.equal(headers.get('x-powered-by'), null)
+assert.equal(headers.get('x-content-type-options'), 'nosniff')
+assert.match(headers.get('content-security-policy'), /script-src 'self';/)
+for (const [, attributes, content] of body.matchAll(/<script([^>]*)>(.*?)<\/script>/gs)) {
+  if (content.trim()) assert.match(attributes, /type="application\/json"/, 'No executable inline scripts')
+}
+
+await check('/comics', 200, /Fixture Comic/)
+await check('/bookmarks', 200, /Bookmarked comics and characters/)
+await check('/character/123', 200, /Fixture Comic/)
+await check('/comic/456', 200, /Fixture Character/)
+await check('/character/999', 404)
+await check('/comic/unknown', 404)
+await check('/api/catalog/characters?offset=20', 200, /Fixture Character Page Two/)
+await check('/api/catalog/characters?offset=25', 400)
+await check('/api/catalog/characters?offset=20', 405, undefined, 'POST')
+await check('/?filterBy=name&searchQuery=Fixture+Character+2', 200, /Fixture Character 2/)
+await check('/?sort=up&sort=down', 400, /Check your catalog filters/)
+await check('/favicon.ico', 200)
+await check('/manifest.json', 200, /Marvel/)
+await check('/marvel-wiki-icon-192.png', 200)
+const assets = [...new Set([...body.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)].map(([, url]) => url))]
+assert.ok(assets.some(url => url.endsWith('.js')) && assets.some(url => url.endsWith('.css')))
+for (const asset of assets) await check(asset, 200)
